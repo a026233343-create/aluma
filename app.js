@@ -1,4 +1,4 @@
-const SPH={"bm_entrance": "w_bm", "bm_front": "p_rav3", "library": "p_library2", "classroom": "p_lesson2", "corridor": "w_corr", "dorm": "w_room", "office": "w_office", "lobby": "w_office", "dining": "p_food2", "dining_b": "p_food2", "kitchen": "w_kitchen", "mikveh": "w_mikveh", "guest": "w_guest", "front": "p_e1", "gate": "p_e2", "dining_front": "p_e3"};
+const SPH={"bm_entrance": "w_bm", "bm_front": "p_rav3", "library": "p_library2", "classroom": "p_lesson2", "corridor": "w_corr", "dorm": "w_room", "office": "w_office", "lobby": "w_office", "dining": "p_food2", "dining_b": "p_food2", "kitchen": "w_kitchen", "mikveh": "w_mikveh", "guest": "w_guest", "front": "p_e1", "gate": "p_e2", "dining_front": "p_e3", "courtyard": "w_court", "parking": "w_parking", "mikveh_front": "w_mfront", "guest_garden": "w_gpath"};
 // ===== opening view from the air: a slowly hovering picture with entrances =====
 function aerial(host,src,pts,pick,title){const IW=2000,IH=1126,still=matchMedia('(prefers-reduced-motion:reduce)').matches,a=document.createElement('div');a.className='air';a.innerHTML='<div class="airin"><img alt="הדמיה: מבט מלמעלה על כל הקריה" draggable="false"></div><div class="airc"><b></b><span>לחצו על אזור כדי להיכנס אליו</span></div>';const n=a.firstChild,im=n.firstChild;im.src=src;a.querySelector('b').textContent=title;host.append(a);
  let w=0,h=0,k=1,on=true,ux=null,uy=0,t0=performance.now(),px=0,py=0,sc=1,dr=null,zoom=null,moved=0;
@@ -31,20 +31,33 @@ const ov=n=>{$('ov').style.display=n?'':'none';$('s0').ariaPressed=!n;$('s1').ar
 // ---------- program
 const f=n=>n.toLocaleString('en-US');
 $('rows').innerHTML='<div class="hd"><span>אגף</span><span></span><span>נטו, מ״ר</span><span>ברוטו</span></div>'+PROG.map(p=>`<details><summary><span>${p[0]}</span><div class="b" style="background:none"><i style="width:${p[1]/20.26}%"></i></div><span class="num">${f(p[1])}</span><span class="num" style="color:#655b50">${f(p[2])}</span></summary><ul>${p[3].map(q=>{const[a,n,m]=q.split('|');return`<li><span>${a}</span><span>${n>1?`${n} × ${m} = ${f(n*m)}`:m} מ״ר</span></li>`}).join('')}</ul></details>`).join('');
-$('lr').innerHTML=LAND.map(l=>`<div class="lb"><span>${l[0]}</span><div class="b" style="background:none"><i style="width:${l[1]/80.9}%"></i></div><span>${f(l[1])}</span><span>${l[2]}</span></div>`).join('');
+$('lr').innerHTML=LAND.map(l=>`<div class="lb"><span>${l[0]}</span><div class="b" style="background:none"><i style="width:${l[1]/81.1}%"></i></div><span>${f(l[1])}</span><span>${l[2]}</span></div>`).join('');
 // ---------- gallery
-$('gg').innerHTML=GAL.map((g,i)=>`<button data-i="${i}"><img loading="lazy" src="${g[0]}.jpg" alt="הדמיה: ${g[1]}">${g[1]}</button>`).join('');
+$('gg').innerHTML=GAL.map((g,i)=>`<button data-i="${i}"><img loading="lazy" decoding="async" width="560" height="315" src="k_${g[0]}.jpg" alt="הדמיה: ${g[1]}">${g[1]}</button>`).join('');
 let gi=0;const dl=$('dlg'),show=i=>{gi=(i+GAL.length)%GAL.length;const m=dl.querySelector('img');m.src=`${GAL[gi][0]}.jpg`;m.alt=GAL[gi][1];dl.querySelector('p').textContent=GAL[gi][1]};
 $('gg').onclick=e=>{const b=e.target.closest('button');if(b){show(+b.dataset.i);dl.showModal()}};$('dx').onclick=()=>dl.close();$('dn').onclick=()=>show(gi+1);$('dp').onclick=()=>show(gi-1);dl.onkeydown=e=>{if(e.key==='ArrowLeft')show(gi+1);if(e.key==='ArrowRight')show(gi-1)};
 // ---------- panorama viewer
 $('st').innerHTML=STATIONS.map(s=>`<button id="t-${s.id}"><img loading="lazy" src="t_${s.id}.jpg" alt="">${s.t}</button>`).join('');
 STATIONS.forEach(s=>$('t-'+s.id).onclick=()=>{go(s.id)});
 let yaw=0,pitch=0,fov=78,tf=78,vy=0,vp=0,cur=null,next=null,fade=1,dirty=true,auto=false,busy=0,seen=false,t0=0,timer=0,push=0;
-const gl=cv.getContext('webgl',{antialias:false,preserveDrawingBuffer:false});
+// ===== without WebGL the same panorama is drawn by plain JavaScript: coarse while turning, sharp when still =====
+const QP=new URLSearchParams(location.search),CN=navigator.connection||{},LITE0=CN.saveData||/2g|3g/.test(CN.effectiveType||'')||(navigator.deviceMemory||8)<=2;
+const gl0=QP.has('compat')?null:cv.getContext('webgl',{antialias:false,preserveDrawingBuffer:false})||cv.getContext('experimental-webgl');
+const SW=gl0?null:cv.getContext('2d'),LITE=!!SW||LITE0,gl=gl0||(SW?new Proxy({},{get:()=>()=>0}):null);let SPD=1,ready=null;
+if(gl0)cv.addEventListener('webglcontextlost',e=>{e.preventDefault();const u=new URL(location);u.searchParams.set('compat','1');u.hash='tour';location.replace(u)});
+if(SW)$('sw').hidden=false;
+const swTex=img=>{const c=document.createElement('canvas'),w=c.width=Math.min(2048,img.width),h=c.height=w/2,x=c.getContext('2d',{willReadFrequently:true});x.drawImage(img,0,0,w,h);return{w,h,d:new Uint32Array(x.getImageData(0,0,w,h).data.buffer)}};
+const swC=document.createElement('canvas');let swTm=0,swHi=false;
+function swDraw(tx,ty){if(!cur.tex)return;const hi=swHi;swHi=false;clearTimeout(swTm);if(!hi)swTm=setTimeout(()=>{swHi=true;dirty=true},160);
+ const T=cur.tex,W=T.w,H=T.h,D=T.d,w=Math.min(hi?1100:420,cv.width),h=Math.max(2,Math.round(w*cv.height/cv.width)),x=swC.getContext('2d');if(swC.width!==w||swC.height!==h){swC.width=w;swC.height=h}
+ const I=x.createImageData(w,h),O=new Uint32Array(I.data.buffer),cp=Math.cos(pitch*R),sp=Math.sin(pitch*R),yo=(.5+(cur.s.look-yaw)/360)*W+4*W,ku=W/6.283185307,kv=H/3.14159265;let o=0;
+ for(let j=0;j<h;j++){const Z=(1-2*(j+.5)/h)*ty,dy=cp-Z*sp,dz=sp+Z*cp;for(let i=0;i<w;i++){const X=(2*(i+.5)/w-1)*tx,u=(yo+Math.atan2(X,dy)*ku)%W|0;let v=(1.5707963-Math.atan2(dz,Math.sqrt(X*X+dy*dy)))*kv|0;if(v<0)v=0;else if(v>=H)v=H-1;O[o++]=D[v*W+u]}}
+ x.putImageData(I,0,0);SW.imageSmoothingEnabled=true;SW.drawImage(swC,0,0,cv.width,cv.height)}
+
 const say=(t,b,fn)=>{const m=$('msg');m.hidden=!t;m.textContent=t||'';if(b){const k=document.createElement('button');k.textContent=b;k.onclick=fn;m.append(k)}};
 let U={};
-if(!gl)say('הדפדפן אינו תומך בתצוגת 360°. אפשר לצפות בהדמיות בגלריה שבהמשך הדף.');
-else{
+if(!gl)say('הסיור אינו נפתח בדפדפן הזה. כל המקומות מוצגים גם בתמונות.','לתמונות המקומות',()=>{show(0);dl.showModal()});
+else if(!SW){
  const sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);return o},p=gl.createProgram();
  gl.attachShader(p,sh(gl.VERTEX_SHADER,'attribute vec2 a;varying vec2 q;void main(){q=a;gl_Position=vec4(a,0,1);}'));
  gl.attachShader(p,sh(gl.FRAGMENT_SHADER,`precision highp float;varying vec2 q;uniform sampler2D A,B;uniform float m;uniform vec4 s;uniform vec2 l;
@@ -53,8 +66,8 @@ else{
  gl.linkProgram(p);gl.useProgram(p);gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.bindAttribLocation(p,0,'a');gl.vertexAttribPointer(gl.getAttribLocation(p,'a'),2,gl.FLOAT,false,0,0);
  for(const n of['A','B','m','s','l'])U[n]=gl.getUniformLocation(p,n);gl.uniform1i(U.A,0);gl.uniform1i(U.B,1);
 }
-const MAX=gl?gl.getParameter(gl.MAX_TEXTURE_SIZE):0;
-const tex=img=>{let s=img;if(img.width>MAX){s=document.createElement('canvas');s.width=MAX;s.height=MAX/2;s.getContext('2d').drawImage(img,0,0,s.width,s.height)}const t=gl.createTexture();gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,t);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,s);for(const[k,w]of[[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,w);return t};
+const MAX=SW?2048:gl?gl.getParameter(gl.MAX_TEXTURE_SIZE):0;
+const tex=img=>{if(SW)return swTex(img);let s=img;if(img.width>MAX){s=document.createElement('canvas');s.width=MAX;s.height=MAX/2;s.getContext('2d').drawImage(img,0,0,s.width,s.height)}const t=gl.createTexture();gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,t);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,s);for(const[k,w]of[[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,w);return t};
 async function load(url,on){const q=await fetch(url);if(!q.ok)throw Error(q.status);const n=+q.headers.get('content-length')||0;let bl;if(on&&n&&q.body){const rd=q.body.getReader(),a=[];let g=0;for(;;){const{done,value}=await rd.read();if(done)break;a.push(value);g+=value.length;on(Math.min(1,g/n))}bl=new Blob(a,{type:'image/jpeg'})}else bl=await q.blob();const i=new Image(),u=URL.createObjectURL(bl);i.src=u;await i.decode();setTimeout(()=>URL.revokeObjectURL(u),2000);return i}
 // a picture held for review by a content filter arrives as large flat blocks: compare its detail with the stored figure
 const detail=i=>{const c=document.createElement('canvas');c.width=256;c.height=128;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(i,0,0,256,128);const d=x.getImageData(0,0,256,128).data;let s=0;for(let y=0;y<128;y++)for(let k=1;k<256;k++)s+=Math.abs(d[(y*256+k)*4+1]-d[(y*256+k-1)*4+1]);return s/32640};
@@ -74,10 +87,10 @@ async function go(id,opt={}){
  $('cap').children[0].textContent=s.t;$('cap').children[1].textContent=s.d;const pi=GAL.findIndex(g=>g[0]===SPH[s.id]);$('sph').hidden=pi<0;$('sph').onclick=()=>{show(pi);dl.showModal()};
  STATIONS.forEach(q=>$('t-'+q.id).setAttribute('aria-current',q.id===id));const tb=$('t-'+id),bx=$('st');bx.scrollTo({left:tb.offsetLeft-bx.offsetLeft-bx.clientWidth/2+tb.offsetWidth/2,behavior:still?'auto':'smooth'});
  spots(s);s.links.forEach(l=>pre(l[0]).catch(()=>{}));
- let big;try{big=await load(`${id}.jpg`+(opt.force?'?r='+Date.now():''),p=>{if(t0===my)$('bar').style.width=6+94*p+'%'})}catch{if(t0===my)say('הגרסה החדה לא נטענה, מוצגת תצוגה מוקטנת.','ניסיון נוסף',()=>go(id,{force:1}));return}
+ let big;try{big=await load(`${id}${LITE?'_m':''}.jpg`+(opt.force?'?r='+Date.now():''),p=>{if(t0===my)$('bar').style.width=6+94*p+'%'})}catch{if(t0===my)say('הגרסה החדה לא נטענה, מוצגת תצוגה מוקטנת.','ניסיון נוסף',()=>go(id,{force:1}));return}
  if(t0!==my)return;$('bar').style.width='100%';$('bar').style.opacity=0;
  const o=cur.tex;cur.tex=tex(big);cur.up=o;gl.deleteTexture(o);dirty=true;
- if(held(id,big)){say('התמונה הזו עדיין בבדיקה בסינון האינטרנט ולכן מוצגת מטושטשת. היא תיטען מחדש אוטומטית.','רענון עכשיו',()=>{delete prev[id];go(id,{force:1})});timer=setTimeout(()=>{delete prev[id];go(id,{force:1})},25000)}
+ ready=id;if(held(id,big)){say('התמונה הזו עדיין בבדיקה בסינון האינטרנט ולכן מוצגת מטושטשת. היא תיטען מחדש אוטומטית.','רענון עכשיו',()=>{delete prev[id];go(id,{force:1})});timer=setTimeout(()=>{delete prev[id];go(id,{force:1})},25000)}
 }
 const INDOOR=new Set(['bm_entrance','bm_front','corridor','dorm','lobby','dining_b','classroom','library','dining','kitchen','office','guest','mikveh']);
 let SP=[];
@@ -85,14 +98,14 @@ function spots(s){const b=$('hs');b.replaceChildren();SP=s.links.map(([id,h,p])=
 function size(){const d=Math.min(devicePixelRatio||1,2),w=v.clientWidth,h=v.clientHeight;cv.width=w*d;cv.height=h*d;dirty=true}
 let last=0;
 function frame(t){requestAnimationFrame(frame);if(!cur||!gl)return;const dt=Math.min(50,t-last);last=t;
- if(auto&&!drag){yaw-=dt*.006;dirty=true}
+ if(auto&&!drag){yaw-=dt*.006*SPD;dirty=true}
  if(Math.abs(vy)+Math.abs(vp)>.002&&!drag){yaw+=vy*dt;pitch+=vp*dt;const k=Math.pow(.994,dt);vy*=k;vp*=k;dirty=true}
  if(Math.abs(tf-fov)>.05){fov+=(tf-fov)*Math.min(1,dt*.012);dirty=true}
  if(fade<1){fade=still?1:Math.min(1,fade+dt/650);dirty=true;if(fade===1&&cur.old){gl.deleteTexture(cur.old.tex);cur.old=null}}
  if(!dirty)return;dirty=false;pitch=Math.max(-82,Math.min(82,pitch));
  const w=v.clientWidth,h=v.clientHeight,ex=fov*(1-push*.28),ty=Math.tan(ex*R/2)*Math.min(1,h/w*1.35),tx=ty*w/h;if(cur.s.lim){const a=Math.max(0,cur.s.lim[0]-Math.atan(tx)/R),b=Math.max(0,cur.s.lim[1]-Math.atan(ty)/R-3),q=((yaw-cur.s.look+540)%360+360)%360-180;yaw=cur.s.look+Math.max(-a,Math.min(a,q));pitch=Math.max(-b,Math.min(b,pitch))}
  gl.viewport(0,0,cv.width,cv.height);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,cur.tex);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,(cur.old||cur).tex);
- gl.uniform1f(U.m,fade);gl.uniform4f(U.s,tx,ty,yaw*R,pitch*R);gl.uniform2f(U.l,cur.s.look*R,(cur.old||cur).s.look*R);gl.drawArrays(gl.TRIANGLES,0,3);
+ if(SW)swDraw(tx,ty);else gl.uniform1f(U.m,fade);gl.uniform4f(U.s,tx,ty,yaw*R,pitch*R);gl.uniform2f(U.l,cur.s.look*R,(cur.old||cur).s.look*R);gl.drawArrays(gl.TRIANGLES,0,3);
  for(const o of SP){const a=(o.h-yaw)*R,p=o.p*R,x=-Math.sin(a)*Math.cos(p),y=Math.cos(a)*Math.cos(p),z=Math.sin(p),c=Math.cos(pitch*R),k=Math.sin(pitch*R),Y=y*c+z*k,Z=-y*k+z*c;const on=Y>.05&&Math.abs(x/Y/tx)<1.15&&Math.abs(Z/Y/ty)<1.15&&!push;o.e.style.visibility=on?'':'hidden';if(on)o.e.style.transform=`translate(${(x/Y/tx+1)*w/2}px,${(1-Z/Y/ty)*h/2}px) translate(-50%,-40px)`}
  $('me').setAttribute('transform',`translate(${cur.s.x} ${-cur.s.y}) rotate(${-yaw})`);
 }
@@ -103,17 +116,25 @@ cv.onpointermove=e=>{const p=pts.get(e.pointerId);if(!p)return;const x=e.clientX
 cv.onpointerup=cv.onpointercancel=e=>{pts.delete(e.pointerId);if(!pts.size){if(drag&&performance.now()-drag.t>70)vy=vp=0;if(still)vy=vp=0;drag=null}};
 const zoom=d=>{tf=Math.max(32,Math.min(cur&&cur.s.lim?62:100,tf+d));dirty=true};
 v.addEventListener('wheel',e=>{if(document.activeElement!==v&&!v.contains(document.activeElement)&&!v.classList.contains('full'))return;e.preventDefault();zoom(e.deltaY*.04)},{passive:false});
-v.onkeydown=e=>{const k={ArrowLeft:[7,0],ArrowRight:[-7,0],ArrowUp:[0,6],ArrowDown:[0,-6]}[e.key];if(k){e.preventDefault();yaw+=k[0];pitch+=k[1];dirty=true}else if(e.key==='+'||e.key==='=')zoom(-8);else if(e.key==='-')zoom(8);else if(e.key==='Escape')full(false)};
+v.onkeydown=e=>{const k={ArrowLeft:[7*SPD,0],ArrowRight:[-7*SPD,0],ArrowUp:[0,6],ArrowDown:[0,-6]}[e.key];if(k){e.preventDefault();yaw+=k[0];pitch+=k[1];dirty=true}else if(e.key==='+'||e.key==='=')zoom(-8);else if(e.key==='-')zoom(8);else if(e.key==='Escape')full(false)};
 const setAuto=n=>{auto=n;$('ar').setAttribute('aria-pressed',n)};
 const near=()=>{let b=null,m=70;for(const l of cur?cur.s.links:[]){const e=Math.abs(((l[1]-yaw+540)%360+360)%360-180);if(e<m){m=e;b=l}}return b};
 const hop=n=>{const i=STATIONS.findIndex(q=>q.id===(cur?cur.id:'gate'));go(STATIONS[(i+n+STATIONS.length)%STATIONS.length].id)};
 $('wf').onclick=()=>{const l=near();if(l)go(l[0],{h:l[1]});else if(cur){let b=cur.s.links[0],m=999;for(const q of cur.s.links){const e=Math.abs(((q[1]-yaw+540)%360+360)%360-180);if(e<m){m=e;b=q}}vy=0;yaw=b[1];dirty=true}};$('wn').onclick=()=>hop(1);$('wb').onclick=()=>hop(-1);
-for(const[k,s]of[['wl',1],['wr',-1]]){let on=0;const b=$(k),st=()=>{if(!on)return;yaw+=s*1.5;dirty=true;requestAnimationFrame(st)};b.onpointerdown=e=>{on=1;auto&&setAuto(false);b.setPointerCapture(e.pointerId);st()};b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>{on=0};b.onclick=e=>{if(!e.detail){yaw+=s*20;dirty=true}}}
+for(const[k,s]of[['wl',1],['wr',-1]]){let on=0;const b=$(k),st=()=>{if(!on)return;yaw+=s*1.5*SPD;dirty=true;requestAnimationFrame(st)};b.onpointerdown=e=>{on=1;auto&&setAuto(false);b.setPointerCapture(e.pointerId);st()};b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>{on=0};b.onclick=e=>{if(!e.detail){yaw+=s*20;dirty=true}}}
 $('zi').onclick=()=>zoom(-10);$('zo').onclick=()=>zoom(10);$('ar').onclick=()=>setAuto(!auto);
 function full(n){v.classList.toggle('full',n);if(n)document.documentElement.requestFullscreen?.().catch(()=>{});else if(document.fullscreenElement)document.exitFullscreen();setTimeout(size,60)}
 $('fs').onclick=()=>full(!v.classList.contains('full'));document.onfullscreenchange=()=>{if(!document.fullscreenElement){v.classList.remove('full')}size()};
 const ro=new ResizeObserver(size);ro.observe(v);requestAnimationFrame(frame);
 const AIR=aerial(v,'p_aerial.jpg',[["bm_entrance", 1018, 354, "בית המדרש"], ["front", 1013, 536, "רחבת בית המדרש"], ["courtyard", 1001, 637, "החצר ועץ הזית"], ["corridor", 685, 345, "פנימייה א׳"], ["dorm", 1382, 352, "חדר בפנימייה"], ["library", 1346, 511, "אוצר הספרים"], ["lobby", 775, 514, "ההנהלה"], ["classroom", 557, 470, "חדר שיעורים"], ["dining_front", 1276, 622, "חדר האוכל"], ["kitchen", 1761, 680, "המטבח"], ["mikveh_front", 799, 836, "המקווה"], ["guest_garden", 339, 844, "יחידות אירוח"], ["gate", 1255, 935, "שער הכניסה"], ["parking", 1494, 577, "חניה"]],id=>go(id),'מבט מלמעלה על הקריה');$('up').onclick=()=>AIR.show();{const b=document.createElement('button');b.innerHTML='<img src="t_air.jpg" alt="">מבט מלמעלה';b.onclick=()=>AIR.show();$('st').prepend(b)}
 const io=new IntersectionObserver(e=>{if(e[0].isIntersecting){io.disconnect();AIR.show();pre('gate').catch(()=>{});setTimeout(()=>$('hint').style.opacity=0,5000)}},{rootMargin:'400px'});io.observe(v);
-window.tour={go,set:(y,p,f)=>{yaw=y;pitch=p;tf=fov=f||fov;dirty=true},get:()=>({id:cur?.id,yaw,pitch})};
+// ---------- reset, speed and the automatic tour
+const SPN=[[.5,'מהירות איטית'],[1,'מהירות רגילה'],[2,'מהירות גבוהה']];let spi=1,apOn=false,apN=0;
+$('sp').onclick=()=>{spi=(spi+1)%3;SPD=SPN[spi][0];$('sp').textContent=SPN[spi][1]};
+$('rs').onclick=()=>{if(!cur)return;setAuto(false);vy=vp=0;yaw=cur.s.look;pitch=cur.s.p||0;tf=cur.s.lim?58:innerWidth<700?95:94;dirty=true};
+async function apRun(){const my=++apN,W=ms=>new Promise(z=>setTimeout(z,ms));let i=cur?STATIONS.findIndex(s=>s.id===cur.id):-1;while(apOn&&my===apN){i=(i+1)%STATIONS.length;const id=STATIONS[i].id;go(id);for(let k=0;k<80&&apOn&&my===apN&&!(cur&&cur.id===id&&ready===id);k++)await W(250);if(!apOn||my!==apN)return;setAuto(true);await W(10000/SPD);if(my===apN&&apOn)setAuto(false)}}
+const setAp=n=>{apOn=n;$('ap').setAttribute('aria-pressed',n);$('ap').textContent=n?'עצירת הסיור':'סיור אוטומטי';if(n)apRun();else{apN++;setAuto(false)}};$('ap').onclick=()=>setAp(!apOn);cv.addEventListener('pointerdown',()=>apOn&&setAp(false));
+// every station is a dot on the small map
+{const s=$('mm').querySelector('svg'),me=$('me');me.style.pointerEvents='none';for(const q of STATIONS){const c=document.createElementNS('http://www.w3.org/2000/svg','circle');c.setAttribute('cx',q.x);c.setAttribute('cy',-q.y);c.setAttribute('r',2.3);c.setAttribute('class','sd');c.setAttribute('fill','#fff');c.setAttribute('stroke','#6d1424');c.setAttribute('stroke-width','.9');const t=document.createElementNS('http://www.w3.org/2000/svg','title');t.textContent=q.t;c.append(t);c.onclick=()=>go(q.id);s.insertBefore(c,me)}}
+window.campus={base,shp,pg,r,B,PLOT,L52,L53,NEW,HK:B.find(b=>b[0]==='kt'),show,dl,go,GAL,ST};window.tour={go,set:(y,p,f)=>{yaw=y;pitch=p;tf=fov=f||fov;dirty=true},get:()=>({id:cur?.id,yaw,pitch})};
 }
