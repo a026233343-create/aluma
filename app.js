@@ -1,3 +1,4 @@
+const SPH={"bm_entrance": "w_bm", "bm_front": "p_rav3", "library": "p_library2", "classroom": "p_lesson2", "corridor": "w_corr", "dorm": "w_room", "office": "w_office", "lobby": "w_office", "dining": "p_food2", "dining_b": "p_food2", "kitchen": "w_kitchen", "mikveh": "w_mikveh", "guest": "w_guest", "front": "p_e1", "gate": "p_e2", "dining_front": "p_e3"};
 // ===== opening view from the air: a slowly hovering picture with entrances =====
 function aerial(host,src,pts,pick,title){const IW=2000,IH=1126,still=matchMedia('(prefers-reduced-motion:reduce)').matches,a=document.createElement('div');a.className='air';a.innerHTML='<div class="airin"><img alt="הדמיה: מבט מלמעלה על כל הקריה" draggable="false"></div><div class="airc"><b></b><span>לחצו על אזור כדי להיכנס אליו</span></div>';const n=a.firstChild,im=n.firstChild;im.src=src;a.querySelector('b').textContent=title;host.append(a);
  let w=0,h=0,k=1,on=true,ux=null,uy=0,t0=performance.now(),px=0,py=0,sc=1,dr=null,zoom=null,moved=0;
@@ -70,7 +71,7 @@ async function go(id,opt={}){
  const old=cur;cur={id,s,tex:tex(small),old};fade=old?0:1;push=0;if(opt.h===undefined&&!opt.force){yaw=s.look;pitch=s.p||0}else if(opt.h!==undefined){yaw=opt.h;pitch=0}
  // arriving inside a room: face its best view
  if(opt.h!==undefined&&(s.y===undefined||INDOOR.has(id)))yaw=s.look;if(opt.h!==undefined&&s.p)pitch=s.p;fov=tf=s.lim?(innerWidth<700?56:58):innerWidth<700?95:94;vy=vp=0;dirty=true;busy=0;
- $('cap').children[0].textContent=s.t;$('cap').children[1].textContent=s.d;
+ $('cap').children[0].textContent=s.t;$('cap').children[1].textContent=s.d;const pi=GAL.findIndex(g=>g[0]===SPH[s.id]);$('sph').hidden=pi<0;$('sph').onclick=()=>{show(pi);dl.showModal()};
  STATIONS.forEach(q=>$('t-'+q.id).setAttribute('aria-current',q.id===id));const tb=$('t-'+id),bx=$('st');bx.scrollTo({left:tb.offsetLeft-bx.offsetLeft-bx.clientWidth/2+tb.offsetWidth/2,behavior:still?'auto':'smooth'});
  spots(s);s.links.forEach(l=>pre(l[0]).catch(()=>{}));
  let big;try{big=await load(`${id}.jpg`+(opt.force?'?r='+Date.now():''),p=>{if(t0===my)$('bar').style.width=6+94*p+'%'})}catch{if(t0===my)say('הגרסה החדה לא נטענה, מוצגת תצוגה מוקטנת.','ניסיון נוסף',()=>go(id,{force:1}));return}
