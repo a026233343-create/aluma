@@ -32,9 +32,13 @@ const ov=n=>{$('ov').style.display=n?'':'none';$('s0').ariaPressed=!n;$('s1').ar
 const f=n=>n.toLocaleString('en-US');
 $('rows').innerHTML='<div class="hd"><span>אגף</span><span></span><span>נטו, מ״ר</span><span>ברוטו</span></div>'+PROG.map(p=>`<details><summary><span>${p[0]}</span><div class="b" style="background:none"><i style="width:${p[1]/20.26}%"></i></div><span class="num">${f(p[1])}</span><span class="num" style="color:#655b50">${f(p[2])}</span></summary><ul>${p[3].map(q=>{const[a,n,m]=q.split('|');return`<li><span>${a}</span><span>${n>1?`${n} × ${m} = ${f(n*m)}`:m} מ״ר</span></li>`}).join('')}</ul></details>`).join('');
 $('lr').innerHTML=LAND.map(l=>`<div class="lb"><span>${l[0]}</span><div class="b" style="background:none"><i style="width:${l[1]/82.0}%"></i></div><span>${f(l[1])}</span><span>${l[2]}</span></div>`).join('');
+// the light picture first, the original when a content filter holds it back
+const flat=i=>{try{const c=document.createElement('canvas');c.width=160;c.height=90;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(i,0,0,160,90);const d=x.getImageData(0,0,160,90).data;let e=0;for(let p=0;p<d.length-4;p+=4)if(Math.abs(d[p]-d[p+4])+Math.abs(d[p+1]-d[p+5])>2)e++;return e<2200}catch{return false}};
+async function sharp(im,n,small){const tk=im.tk=(im.tk||0)+1;for(const u of[...(location.protocol==='file:'?[]:[n+(small?'_s':'')+'.webp']),n+'.jpg']){const q=new Image();q.src=u;try{await q.decode()}catch{continue}if(im.tk!==tk)return;if(!flat(q)){im.src=u;return}}}
+{const im=document.querySelector('#hero>img');if(im)sharp(im,'p_aerial',innerWidth<1000)}
 // ---------- gallery
 $('gg').innerHTML=GAL.map((g,i)=>`<button data-i="${i}"><img loading="lazy" decoding="async" width="560" height="315" src="k_${g[0]}.jpg" alt="הדמיה: ${g[1]}">${g[1]}</button>`).join('');
-let gi=0;const dl=$('dlg'),show=i=>{gi=(i+GAL.length)%GAL.length;const m=dl.querySelector('img');m.src=`${GAL[gi][0]}.jpg`;m.alt=GAL[gi][1];dl.querySelector('p').textContent=GAL[gi][1]};
+let gi=0;const dl=$('dlg'),show=i=>{gi=(i+GAL.length)%GAL.length;const m=dl.querySelector('img');m.src=`k_${GAL[gi][0]}.jpg`;sharp(m,GAL[gi][0]);m.alt=GAL[gi][1];dl.querySelector('p').textContent=GAL[gi][1]};
 $('gg').onclick=e=>{const b=e.target.closest('button');if(b){show(+b.dataset.i);dl.showModal()}};$('dx').onclick=()=>dl.close();$('dn').onclick=()=>show(gi+1);$('dp').onclick=()=>show(gi-1);dl.onkeydown=e=>{if(e.key==='ArrowLeft')show(gi+1);if(e.key==='ArrowRight')show(gi-1)};
 // ---------- panorama viewer
 $('st').innerHTML=STATIONS.map(s=>`<button id="t-${s.id}"><img loading="lazy" src="t_${s.id}.jpg" alt="">${s.t}</button>`).join('');
@@ -73,6 +77,8 @@ async function load(url,on){const q=await fetch(url);if(!q.ok)throw Error(q.stat
 const detail=i=>{const c=document.createElement('canvas');c.width=256;c.height=128;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(i,0,0,256,128);const d=x.getImageData(0,0,256,128).data;let s=0;for(let y=0;y<128;y++)for(let k=1;k<256;k++)s+=Math.abs(d[(y*256+k)*4+1]-d[(y*256+k-1)*4+1]);return s/32640};
 const held=(id,i)=>typeof DETAIL!=='undefined'&&DETAIL[id]&&detail(i)<DETAIL[id]*.35;
 const prev={};const pre=id=>prev[id]||(prev[id]=load(`${id}_s.jpg`).catch(e=>{delete prev[id];throw e}));
+let WB=location.protocol!=='file:'&&document.createElement('canvas').toDataURL('image/webp').startsWith('data:image/webp');const far={};
+const ahead=id=>{if(LITE||LITE0)return;const i=STATIONS.findIndex(s=>s.id===id),L=[...ST[id].links.map(l=>l[0]).slice(0,2),STATIONS[(i+1)%STATIONS.length].id].filter(k=>!far[k]);let p=Promise.resolve();for(const k of new Set(L)){far[k]=1;p=p.then(()=>cur&&cur.id===id?fetch(k+(WB?'.webp':'.jpg'),{priority:'low'}).then(r=>r.blob()).catch(()=>{}):(far[k]=0))}};
 async function go(id,opt={}){
  if(AIR.on&&!AIR.el.classList.contains('go'))AIR.hide();if(!gl||busy===id||(cur&&cur.id===id&&!opt.force))return;busy=id;clearTimeout(timer);say('');const s=ST[id],my=t0=performance.now();
  $('hs').replaceChildren();$('bar').style.opacity=1;$('bar').style.width='6%';
@@ -87,11 +93,11 @@ async function go(id,opt={}){
  $('cap').children[0].textContent=s.t;$('cap').children[1].textContent=s.d;const pi=GAL.findIndex(g=>g[0]===SPH[s.id]);$('sph').hidden=pi<0;$('sph').onclick=()=>{show(pi);dl.showModal()};
  STATIONS.forEach(q=>$('t-'+q.id).setAttribute('aria-current',q.id===id));const tb=$('t-'+id),bx=$('st');bx.scrollTo({left:tb.offsetLeft-bx.offsetLeft-bx.clientWidth/2+tb.offsetWidth/2,behavior:still?'auto':'smooth'});
  spots(s);s.links.forEach(l=>pre(l[0]).catch(()=>{}));
- let big;try{big=await load(`${id}${LITE?'_m':''}.jpg`+(opt.force?'?r='+Date.now():''),p=>{if(t0===my)$('bar').style.width=6+94*p+'%'})}catch{if(t0===my)say('הגרסה החדה לא נטענה, מוצגת תצוגה מוקטנת.','ניסיון נוסף',()=>go(id,{force:1}));return}
- if(held(id,big))for(const x of['_m','_s']){try{const q=await load(id+x+'.jpg');if(!held(id,q)){big=q;break}}catch{}}
+ let big;try{big=await load(`${id}${LITE?'_m':''}${LITE||!WB?'.jpg':'.webp'}`+(opt.force?'?r='+Date.now():''),p=>{if(t0===my)$('bar').style.width=6+94*p+'%'})}catch{if(t0===my)say('הגרסה החדה לא נטענה, מוצגת תצוגה מוקטנת.','ניסיון נוסף',()=>go(id,{force:1}));return}
+ if(held(id,big))for(const x of['','_m','_s']){try{const q=await load(id+x+'.jpg');if(!held(id,q)){big=q;break}}catch{}}
  if(t0!==my)return;$('bar').style.width='100%';$('bar').style.opacity=0;
  const o=cur.tex;cur.tex=tex(big);cur.up=o;gl.deleteTexture(o);dirty=true;
- ready=id;if(held(id,big)){say('התמונה הזו עדיין בבדיקה בסינון האינטרנט ולכן מוצגת מטושטשת. היא תיטען מחדש אוטומטית.','רענון עכשיו',()=>{delete prev[id];go(id,{force:1})});timer=setTimeout(()=>{delete prev[id];go(id,{force:1})},25000)}
+ ready=id;far[id]=1;setTimeout(()=>cur&&cur.id===id&&ahead(id),250);if(held(id,big)){say('התמונה הזו עדיין בבדיקה בסינון האינטרנט ולכן מוצגת מטושטשת. היא תיטען מחדש אוטומטית.','רענון עכשיו',()=>{delete prev[id];go(id,{force:1})});timer=setTimeout(()=>{delete prev[id];go(id,{force:1})},25000)}
 }
 const INDOOR=new Set(['bm_entrance','bm_front','corridor','dorm','lobby','dining_b','classroom','library','dining','kitchen','office','guest','mikveh']);
 let SP=[];
@@ -127,7 +133,7 @@ $('zi').onclick=()=>zoom(-10);$('zo').onclick=()=>zoom(10);$('ar').onclick=()=>s
 function full(n){v.classList.toggle('full',n);if(n)document.documentElement.requestFullscreen?.().catch(()=>{});else if(document.fullscreenElement)document.exitFullscreen();setTimeout(size,60)}
 $('fs').onclick=()=>full(!v.classList.contains('full'));document.onfullscreenchange=()=>{if(!document.fullscreenElement){v.classList.remove('full')}size()};
 const ro=new ResizeObserver(size);ro.observe(v);requestAnimationFrame(frame);
-const AIR=aerial(v,'p_aerial.jpg',[["bm_entrance", 1018, 354, "בית המדרש"], ["front", 1013, 536, "רחבת בית המדרש"], ["courtyard", 1001, 637, "החצר ועץ הזית"], ["corridor", 685, 345, "פנימייה א׳"], ["dorm", 1382, 352, "חדר בפנימייה"], ["library", 1346, 511, "אוצר הספרים"], ["lobby", 775, 514, "ההנהלה"], ["classroom", 557, 470, "חדר שיעורים"], ["dining_front", 1276, 622, "חדר האוכל"], ["kitchen", 1761, 680, "המטבח"], ["mikveh_front", 799, 836, "המקווה"], ["guest_garden", 339, 844, "יחידות אירוח"], ["gate", 1255, 935, "שער הכניסה"], ["parking", 1494, 577, "חניה"]],id=>go(id),'מבט מלמעלה על הקריה');$('up').onclick=()=>AIR.show();{const b=document.createElement('button');b.innerHTML='<img src="k_p_aerial.jpg" alt="">מבט מלמעלה';b.onclick=()=>AIR.show();$('st').prepend(b)}
+const AIR=aerial(v,'k_p_aerial.jpg',[["bm_entrance", 1018, 354, "בית המדרש"], ["front", 1013, 536, "רחבת בית המדרש"], ["courtyard", 1001, 637, "החצר ועץ הזית"], ["corridor", 685, 345, "פנימייה א׳"], ["dorm", 1382, 352, "חדר בפנימייה"], ["library", 1346, 511, "אוצר הספרים"], ["lobby", 775, 514, "ההנהלה"], ["classroom", 557, 470, "חדר שיעורים"], ["dining_front", 1276, 622, "חדר האוכל"], ["kitchen", 1761, 680, "המטבח"], ["mikveh_front", 799, 836, "המקווה"], ["guest_garden", 339, 844, "יחידות אירוח"], ["gate", 1255, 935, "שער הכניסה"], ["parking", 1494, 577, "חניה"]],id=>go(id),'מבט מלמעלה על הקריה');sharp(AIR.el.querySelector('img'),'p_aerial',innerWidth<1000);$('up').onclick=()=>AIR.show();{const b=document.createElement('button');b.innerHTML='<img src="k_p_aerial.jpg" alt="">מבט מלמעלה';b.onclick=()=>AIR.show();$('st').prepend(b)}
 const io=new IntersectionObserver(e=>{if(e[0].isIntersecting){io.disconnect();AIR.show();pre('gate').catch(()=>{});setTimeout(()=>$('hint').style.opacity=0,5000)}},{rootMargin:'400px'});io.observe(v);
 // ---------- reset, speed and the automatic tour
 const SPN=[[.5,'מהירות איטית'],[1,'מהירות רגילה'],[2,'מהירות גבוהה']];let spi=1,apOn=false,apN=0;
