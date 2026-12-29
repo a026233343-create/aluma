@@ -1,4 +1,4 @@
-const SPH={"bm_entrance": "w_bm", "bm_front": "p_rav3", "library": "p_library2", "classroom": "p_lesson2", "corridor": "w_corr", "dorm": "w_room", "office": "w_office", "lobby": "w_office", "dining": "p_food2", "dining_b": "p_food2", "kitchen": "w_kitchen", "mikveh": "w_mikveh", "guest": "w_guest", "front": "p_e1", "gate": "p_e2", "dining_front": "p_e3", "courtyard": "w_court", "parking": "w_parking", "mikveh_front": "w_mfront", "guest_garden": "w_gpath"};
+const SPH={"bm_entrance": "w_bm", "bm_front": "p_rav3", "library": "p_library2", "classroom": "p_lesson2", "corridor": "w_corr", "dorm": "w_room", "office": "w_office", "lobby": "w_office", "dining": "p_food2", "dining_b": "p_food2", "kitchen": "w_kitchen", "mikveh": "w_mikveh", "mikveh_dress": "w_mdress", "mikveh_wet": "w_mwet", "guest": "w_guest", "front": "p_e1", "gate": "p_e2", "dining_front": "p_e3", "courtyard": "w_court", "parking": "w_parking", "mikveh_front": "w_mfront", "guest_garden": "w_gpath"};
 // ===== opening view from the air: a slowly hovering picture with entrances =====
 function aerial(host,src,pts,pick,title){const IW=2000,IH=1126,still=matchMedia('(prefers-reduced-motion:reduce)').matches,a=document.createElement('div');a.className='air';a.innerHTML='<div class="airin"><img alt="הדמיה: מבט מלמעלה על כל הקריה" draggable="false"></div><div class="airc"><b></b><span>לחצו על אזור כדי להיכנס אליו</span></div>';const n=a.firstChild,im=n.firstChild;im.src=src;a.querySelector('b').textContent=title;host.append(a);
  let w=0,h=0,k=1,on=true,ux=null,uy=0,t0=performance.now(),px=0,py=0,sc=1,dr=null,zoom=null,moved=0;
@@ -100,7 +100,7 @@ async function go(id,opt={}){
  const o=cur.tex;cur.tex=tex(big);cur.up=o;gl.deleteTexture(o);dirty=true;
  stand(held(id,big)?SPH[id]:0);ready=id;far[id]=1;setTimeout(()=>cur&&cur.id===id&&ahead(id),250);if(held(id,big)){say('תמונת הסיור עדיין בבדיקה בסינון האינטרנט. בינתיים מוצגת תמונת המקום, והסיור ייטען מעצמו.','רענון עכשיו',()=>{delete prev[id];go(id,{force:1})});timer=setTimeout(()=>{delete prev[id];go(id,{force:1})},25000)}
 }
-const INDOOR=new Set(['bm_entrance','bm_front','corridor','dorm','lobby','dining_b','classroom','library','dining','kitchen','office','guest','mikveh']);
+const INDOOR=new Set(['bm_entrance','bm_front','corridor','dorm','lobby','dining_b','classroom','library','dining','kitchen','office','guest','mikveh','mikveh_dress','mikveh_wet']);
 let SP=[];
 function spots(s){const b=$('hs');b.replaceChildren();SP=s.links.map(([id,h,p])=>{const e=document.createElement('button');e.className='hs';e.innerHTML='<i><svg viewBox="0 0 24 24"><path d="M12 20V5M5.5 11.5 12 5l6.5 6.5"/></svg></i><span></span>';e.lastChild.textContent=ST[id].t;e.onclick=()=>go(id,{h});b.append(e);return{e,h,p}})}
 function size(){const d=Math.min(devicePixelRatio||1,2),w=v.clientWidth,h=v.clientHeight;cv.width=w*d;cv.height=h*d;dirty=true}
