@@ -75,13 +75,14 @@ const tex=img=>{if(SW)return swTex(img);let s=img;if(img.width>MAX){s=document.c
 async function load(url,on){const q=await fetch(url);if(!q.ok)throw Error(q.status);const n=+q.headers.get('content-length')||0;let bl;if(on&&n&&q.body){const rd=q.body.getReader(),a=[];let g=0;for(;;){const{done,value}=await rd.read();if(done)break;a.push(value);g+=value.length;on(Math.min(1,g/n))}bl=new Blob(a,{type:'image/jpeg'})}else bl=await q.blob();const i=new Image(),u=URL.createObjectURL(bl);i.src=u;await i.decode();setTimeout(()=>URL.revokeObjectURL(u),2000);return i}
 // a picture held for review by a content filter arrives as large flat blocks: compare its detail with the stored figure
 const detail=i=>{const c=document.createElement('canvas');c.width=256;c.height=128;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(i,0,0,256,128);const d=x.getImageData(0,0,256,128).data;let s=0;for(let y=0;y<128;y++)for(let k=1;k<256;k++)s+=Math.abs(d[(y*256+k)*4+1]-d[(y*256+k-1)*4+1]);return s/32640};
+const stand=n=>{const o=$('stand');if(o){if(n&&o.dataset.n===n)return;o.remove()}if(!n)return;const i=new Image(),k=cur;i.id='stand';i.alt='';i.dataset.n=n;i.style.cssText='position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none';i.onload=()=>{if(cur===k&&!$('stand'))$('cv').after(i)};i.src=n+(WB?'.webp':'.jpg')};
 const held=(id,i)=>typeof DETAIL!=='undefined'&&DETAIL[id]&&detail(i)<DETAIL[id]*.35;
 const prev={};const pre=id=>prev[id]||(prev[id]=load(`${id}_s.jpg`).catch(e=>{delete prev[id];throw e}));
 let WB=location.protocol!=='file:'&&document.createElement('canvas').toDataURL('image/webp').startsWith('data:image/webp');const far={};
 const ahead=id=>{if(LITE||LITE0)return;const i=STATIONS.findIndex(s=>s.id===id),L=[...ST[id].links.map(l=>l[0]).slice(0,2),STATIONS[(i+1)%STATIONS.length].id].filter(k=>!far[k]);let p=Promise.resolve();for(const k of new Set(L)){far[k]=1;p=p.then(()=>cur&&cur.id===id?fetch(k+(WB?'.webp':'.jpg'),{priority:'low'}).then(r=>r.blob()).catch(()=>{}):(far[k]=0))}};
 async function go(id,opt={}){
  if(AIR.on&&!AIR.el.classList.contains('go'))AIR.hide();if(!gl||busy===id||(cur&&cur.id===id&&!opt.force))return;busy=id;clearTimeout(timer);say('');const s=ST[id],my=t0=performance.now();
- $('hs').replaceChildren();$('bar').style.opacity=1;$('bar').style.width='6%';
+ if(!opt.force)stand();$('hs').replaceChildren();$('bar').style.opacity=1;$('bar').style.width='6%';
  let small;try{small=await pre(id)}catch{}
  if(t0!==my)return;
  if(!small){busy=0;say(location.protocol==='file:'?'הסיור נטען רק מאתר אינטרנט ולא מקובץ במחשב. העלו את התיקייה לאתר ופתחו משם.':'התמונה לא נטענה. בדקו את החיבור ונסו שוב.','ניסיון נוסף',()=>go(id,{force:1}));return}
@@ -97,7 +98,7 @@ async function go(id,opt={}){
  if(held(id,big))for(const x of['','_m','_s']){try{const q=await load(id+x+'.jpg');if(!held(id,q)){big=q;break}}catch{}}
  if(t0!==my)return;$('bar').style.width='100%';$('bar').style.opacity=0;
  const o=cur.tex;cur.tex=tex(big);cur.up=o;gl.deleteTexture(o);dirty=true;
- ready=id;far[id]=1;setTimeout(()=>cur&&cur.id===id&&ahead(id),250);if(held(id,big)){say('התמונה הזו עדיין בבדיקה בסינון האינטרנט ולכן מוצגת מטושטשת. היא תיטען מחדש אוטומטית.','רענון עכשיו',()=>{delete prev[id];go(id,{force:1})});timer=setTimeout(()=>{delete prev[id];go(id,{force:1})},25000)}
+ stand(held(id,big)?SPH[id]:0);ready=id;far[id]=1;setTimeout(()=>cur&&cur.id===id&&ahead(id),250);if(held(id,big)){say('תמונת הסיור עדיין בבדיקה בסינון האינטרנט. בינתיים מוצגת תמונת המקום, והסיור ייטען מעצמו.','רענון עכשיו',()=>{delete prev[id];go(id,{force:1})});timer=setTimeout(()=>{delete prev[id];go(id,{force:1})},25000)}
 }
 const INDOOR=new Set(['bm_entrance','bm_front','corridor','dorm','lobby','dining_b','classroom','library','dining','kitchen','office','guest','mikveh']);
 let SP=[];
