@@ -404,7 +404,7 @@ async function guide(from=0,j0=0){const my=++GD.n,ok=()=>GD.on&&GD.n===my;if(win
   const ready=(async()=>{await gW(150);while(busy&&ok())await gW(60);if(s.a&&ok())[S.x,S.y,S.yaw]=s.a})();let mv=false;
   for(let j=j0;j<s.l.length&&ok();j++){GD.j=j;const v=j===j0?k0:s.l[j][0],t=gTx(i,j);if(v==='w'||j===j0&&!pic){const my2=j;ready.then(()=>{if(!ok()||s.l.slice(my2+1,GD.j+1).some(q=>/^[pw]_/.test(q[0])))return;phHide();if(!mv){mv=true;gMove(s,ok)}})}else if(v&&j>j0)await Promise.race([gShow(v),gW(1500)]);
    if(!ok())return;do{while(GD.paused&&ok())await gW(80);await gSay(t,ok)}while(GD.paused&&ok());
-   GD.el.querySelector('#gdp i').style.width=(i+(j+1)/s.l.length)/GT.length*100+'%'}
+   if(ok())GD.el.querySelector('#gdp i').style.width=(i+(j+1)/s.l.length)/GT.length*100+'%'}
   }
  if(ok())guideEnd()}
 function guideEnd(){if(!GD.on)return;GD.on=false;GD.n++;GD.paused=false;goal=null;if(window.speechSynthesis)speechSynthesis.cancel();document.body.classList.remove('gd');GD.el.hidden=true;phHide();ambience();cv.focus()}
